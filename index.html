@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shuttlerock Sound Team · Tool Catalog</title>
+<meta name="claude:search" content="Shuttlerock Sound Team Tool Catalog, song ngữ Việt và Anh. Catalog nội bộ các script, plugin và preset cho Reaper và After Effects. Tìm kiếm, lưu bookmark, xem hướng dẫn cài đặt, và có chế độ quản lý để thêm, sửa, xoá tool. A tool directory with light and dark mode.">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  if (window.tailwind) tailwind.config = { darkMode:'class', theme:{ extend:{ colors:{ bg:'var(--bg)', side:'var(--side)', panel:'var(--panel)', well:'var(--well)', line:'var(--line)', ink:'var(--ink)', muted:'var(--muted)', accent:'var(--accent)' } } } };
+</script>
+<style data-own>
+  :root{--bg:#F4F3EE;--side:#E5E3DB;--panel:#FBFAF7;--well:#E9E7DF;--line:#D3D0C6;--ink:#1F2023;--muted:#61625E;--accent:#C93630}
+  html.dark{--bg:#17181A;--side:#1D1F21;--panel:#232528;--well:#1F2123;--line:#3A3C40;--ink:#ECEBE6;--muted:#A3A49F;--accent:#FF6B5E}
+  body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .cat{background:#2B2D30;box-shadow:inset 0 -5px 0 var(--c)}
+  .cat:hover{filter:brightness(1.15)}
+  .field{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:.45rem .65rem;font-size:.875rem}
+  .btn{display:inline-block;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:.45rem .8rem;font-size:.875rem}
+  .btn:hover{border-color:var(--muted)}
+  .btn-main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+</style>
+</head>
+<body class="antialiased">
+
+<div id="scrim" class="fixed inset-0 z-30 hidden bg-black/50 md:hidden"></div>
+<aside id="sidebar" class="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col overflow-y-auto border-r border-line bg-side p-3 md:flex">
+  <p class="flex items-start gap-2.5 px-2 py-3"><span class="mt-1.5 h-3 w-3 shrink-0 rounded-full" style="background:var(--accent)"></span><span><span class="block text-base font-bold leading-tight">Shuttlerock Sound Team</span><span class="block text-xs uppercase tracking-widest text-muted">Tool Catalog</span></span></p>
+  <nav id="nav" class="mt-2 space-y-0.5 text-sm" aria-label="Danh mục"></nav>
+  <button id="adminBtn" class="btn mt-auto"></button>
+</aside>
+
+<div class="md:pl-60">
+  <header class="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-bg px-4 py-3 sm:px-6">
+    <span class="md:hidden"><button id="menuBtn" class="btn" aria-label="Mở menu">☰</button></span>
+    <input id="q" type="search" autocomplete="off" aria-label="Tìm kiếm" placeholder="Tìm theo tên, mô tả, tags…" class="field min-w-0 max-w-lg flex-1">
+    <div id="langBox" class="ml-auto flex shrink-0 overflow-hidden rounded-md border border-line text-sm" role="group" aria-label="Language">
+      <button data-act="lang" data-id="vi" class="px-2.5 py-2">VI</button><button data-act="lang" data-id="en" class="border-l border-line px-2.5 py-2">EN</button>
+    </div>
+    <button id="themeBtn" class="btn shrink-0"></button>
+  </header>
+  <div id="adminBar"></div>
+  <main id="main" class="mx-auto max-w-6xl px-4 py-6 sm:px-6"></main>
+</div>
+
+<div id="modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60 sm:items-center sm:p-6">
+  <div id="dialog" role="dialog" aria-modal="true" class="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-xl border border-line bg-panel p-5 sm:rounded-xl"></div>
+</div>
+<div id="toast" role="status" class="pointer-events-none fixed bottom-4 left-1/2 z-[60] hidden w-max max-w-[92vw] -translate-x-1/2 break-words rounded-md px-4 py-2 text-sm text-white shadow-lg" style="background:#2B2D30"></div>
+
+<script>
+/* =====================================================================
+   DỮ LIỆU TOOL: thêm / sửa / xoá ở đây (hoặc dùng "Chế độ quản lý").
+   Mỗi tool là một khối { ... }, cách nhau bằng dấu phẩy.
+     "id"       : mã riêng, không trùng, không dấu (vd "my-script")
+     "name"     : tên tool
+     "software" : "reaper" | "ae" | "common"  (common = Hỗ trợ chung)
+     "type"     : "Script" | "Plugin" | "Preset"
+     "tags"     : từ khoá tìm kiếm
+     "url"      : link tải hoặc trang chủ. Có thể là file cùng repo,
+                  vd "files/preset.zip". Để "" nếu chưa có.
+     "featured" : true = hiện ở mục "Hay dùng" trên trang Tổng quan
+     "vi", "en" : nội dung tiếng Việt và tiếng Anh, mỗi bên gồm:
+                    "desc"   : mô tả ngắn 1-2 dòng (hiện trên thẻ)
+                    "detail" : mô tả chi tiết (hiện trong popup)
+                    "guide"  : các bước cài đặt / lưu ý, mỗi bước một chuỗi
+                    "name"   : (tuỳ chọn) tên riêng cho ngôn ngữ đó
+                  Thiếu ngôn ngữ nào thì trang dùng ngôn ngữ còn lại.
+   Giữ nguyên hai dòng DATA-START và DATA-END để nút đăng bài hoạt động.
+   ===================================================================== */
+/*DATA-START*/
+const TOOLS_DATA = [
+  {"id": "sws", "name": "SWS Extension", "software": "reaper", "type": "Plugin", "tags": ["extension", "action", "essential"], "url": "https://www.sws-extension.org", "featured": true, "vi": {"desc": "Bộ mở rộng thêm rất nhiều action và công cụ quản lý cho Reaper.", "detail": "Tiện ích mã nguồn mở gần như bắt buộc: snapshot, quản lý marker/region, auto color, phân tích loudness. Nhiều script khác cần SWS để chạy.", "guide": ["Đóng Reaper trước khi cài.", "Tải đúng bản theo hệ điều hành rồi chạy bộ cài.", "Mở lại Reaper, kiểm tra menu Extensions."]}, "en": {"desc": "A large set of extra actions and management tools for Reaper.", "detail": "An open-source extension most setups need: snapshots, marker/region management, auto color and loudness analysis. Many scripts depend on it.", "guide": ["Close Reaper before installing.", "Download the build for your OS and run the installer.", "Reopen Reaper and check the Extensions menu."]}},
+  {"id": "reapack", "name": "ReaPack", "software": "reaper", "type": "Plugin", "tags": ["package", "script", "update"], "url": "https://reapack.com", "featured": true, "vi": {"desc": "Trình quản lý gói: cài và cập nhật script, effect ngay trong Reaper.", "detail": "Dùng để cài hầu hết script cộng đồng (ReaTeam, MPL, X-Raym...) và tự cập nhật khi có bản mới.", "guide": ["Trong Reaper chọn Options → Show REAPER resource path.", "Chép file ReaPack vào thư mục UserPlugins, khởi động lại Reaper.", "Vào Extensions → ReaPack → Browse packages để cài gói."]}, "en": {"desc": "Package manager: install and update scripts and effects inside Reaper.", "detail": "Used to install most community scripts (ReaTeam, MPL, X-Raym...) and keep them up to date.", "guide": ["In Reaper choose Options → Show REAPER resource path.", "Copy the ReaPack file into the UserPlugins folder and restart Reaper.", "Go to Extensions → ReaPack → Browse packages to install."]}},
+  {"id": "realimit", "name": "ReaLimit", "software": "reaper", "type": "Plugin", "tags": ["limiter", "master", "mix"], "url": "https://www.reaper.fm/download.php", "featured": false, "vi": {"desc": "Limiter có sẵn trong Reaper, dùng để chặn đỉnh khi xuất bản mix.", "detail": "Plugin của Cockos đi kèm Reaper bản mới, không cần tải thêm. Link bên dưới là trang tải Reaper.", "guide": ["Thêm ReaLimit vào cuối chuỗi FX của Master.", "Đặt Brickwall ceiling khoảng -1 dB.", "Lưu ý team: không ép limiter quá tay trên file gửi cho dựng hình."]}, "en": {"desc": "Reaper's built-in limiter for catching peaks on export.", "detail": "A Cockos plugin that ships with recent Reaper versions, so there is nothing extra to download. The link goes to the Reaper download page.", "guide": ["Add ReaLimit at the end of the Master FX chain.", "Set the brickwall ceiling to about -1 dB.", "Team note: don't push the limiter hard on files sent to the video side."]}},
+  {"id": "radial-menu", "name": "Lokasenna Radial Menu", "software": "reaper", "type": "Script", "tags": ["menu", "workflow", "reapack"], "url": "https://reapack.com", "featured": false, "vi": {"desc": "Menu tròn gắn phím tắt, gọi nhanh các action hay dùng.", "detail": "Tự xếp action và script vào menu dạng vòng tròn, giảm thời gian tìm trong menu.", "guide": ["Cài ReaPack trước.", "Trong Browse packages tìm \"Radial Menu\" và cài.", "Gán phím tắt cho script trong Actions list."]}, "en": {"desc": "A radial menu on a hotkey for your most used actions.", "detail": "Arrange actions and scripts in a circular menu to spend less time digging through menus.", "guide": ["Install ReaPack first.", "In Browse packages search for \"Radial Menu\" and install it.", "Assign a shortcut to the script in the Actions list."]}},
+  {"id": "flow", "name": "Flow", "software": "ae", "type": "Script", "tags": ["easing", "keyframe", "paid"], "url": "https://aescripts.com/flow/", "featured": true, "vi": {"desc": "Chỉnh đường cong easing trực quan và lưu preset dùng lại.", "detail": "Áp cùng một kiểu easing cho nhiều keyframe, giúp chuyển động của cả team đồng nhất. Công cụ trả phí, bán trên aescripts.", "guide": ["Mua giấy phép cho từng máy trên aescripts.", "Cài bằng ZXP Installer hoặc aescripts manager.", "Mở từ Window → Extensions → Flow."]}, "en": {"desc": "Shape easing curves visually and save them as presets.", "detail": "Apply the same easing to many keyframes so the whole team's motion stays consistent. Paid tool, sold on aescripts.", "guide": ["Buy a license for each machine on aescripts.", "Install with ZXP Installer or the aescripts manager.", "Open it from Window → Extensions → Flow."]}},
+  {"id": "fx-console", "name": "FX Console", "software": "ae", "type": "Plugin", "tags": ["effect", "shortcut", "free"], "url": "https://www.videocopilot.net/tutorials/fx_console_plug-in/", "featured": true, "vi": {"desc": "Gõ tên để áp effect tức thì, kèm chụp nhanh khung hình.", "detail": "Plugin miễn phí của Video Copilot, thay cho việc tìm effect trong panel Effects & Presets.", "guide": ["Đóng After Effects.", "Tải từ Video Copilot và chạy bộ cài.", "Trong AE nhấn Ctrl+Space để mở (kiểm tra lại phím tắt trên macOS)."]}, "en": {"desc": "Type a name to apply an effect instantly, plus quick frame snapshots.", "detail": "A free Video Copilot plugin that replaces searching through the Effects & Presets panel.", "guide": ["Close After Effects.", "Download from Video Copilot and run the installer.", "In AE press Ctrl+Space to open it (check the shortcut on macOS)."]}},
+  {"id": "overlord", "name": "Overlord", "software": "ae", "type": "Script", "tags": ["shape", "vector", "paid"], "url": "https://www.battleaxe.co/overlord", "featured": false, "vi": {"desc": "Đẩy shape từ Illustrator sang After Effects chỉ với một cú bấm.", "detail": "Extension trả phí của Battle Axe, giữ shape layer chỉnh sửa được. Chỉ cần khi nhận file thiết kế vector từ bên ngoài.", "guide": ["Cài extension theo hướng dẫn của Battle Axe.", "Kích hoạt license trong panel.", "Mở panel ở Window → Extensions."]}, "en": {"desc": "Send shapes from Illustrator to After Effects in one click.", "detail": "A paid Battle Axe extension that keeps shape layers editable. Only needed when you receive vector design files.", "guide": ["Install the extension following Battle Axe's instructions.", "Activate the license in the panel.", "Open the panel from Window → Extensions."]}},
+  {"id": "duik", "name": "Duik Angela", "software": "ae", "type": "Script", "tags": ["rigging", "character", "free"], "url": "https://rxlaboratory.org/tools/duik-angela/", "featured": true, "vi": {"desc": "Bộ công cụ rigging và animation nhân vật, miễn phí.", "detail": "Công cụ của RxLaboratory: tạo bone, IK, walk cycle và nhiều tiện ích animation.", "guide": ["Tải bản mới nhất từ RxLaboratory.", "Chép file vào thư mục ScriptUI Panels của AE.", "Bật Allow Scripts to Write Files trong Preferences.", "Mở từ menu Window."]}, "en": {"desc": "A free toolkit for rigging and character animation.", "detail": "By RxLaboratory: bones, IK, walk cycles and many animation helpers.", "guide": ["Download the latest version from RxLaboratory.", "Copy the files into AE's ScriptUI Panels folder.", "Enable Allow Scripts to Write Files in Preferences.", "Open it from the Window menu."]}},
+  {"id": "audio-handoff", "name": "Preset xuất âm thanh cho AE", "software": "common", "type": "Preset", "tags": ["render", "wav", "standard"], "url": "", "featured": true, "vi": {"desc": "Quy chuẩn render từ Reaper để đưa vào After Effects không lệch tiếng.", "detail": "Mục mẫu của team. Hãy sửa thông số cho đúng quy chuẩn thực tế và gắn link file preset.", "guide": ["Render WAV 48 kHz, 24-bit.", "Bắt đầu render đúng từ điểm 00:00 của video.", "Đặt tên: TenDuAn_Canh_v01.wav"]}, "en": {"name": "Audio export preset for AE", "desc": "Render settings from Reaper so audio stays in sync in After Effects.", "detail": "Sample team entry. Replace the values with your real standard and add a link to the preset file.", "guide": ["Render WAV 48 kHz, 24-bit.", "Start the render exactly at the video's 00:00.", "Naming: Project_Scene_v01.wav"]}},
+  {"id": "folder-template", "name": "Mẫu thư mục dự án", "software": "common", "type": "Preset", "tags": ["template", "folder", "naming"], "url": "", "featured": false, "vi": {"desc": "Cấu trúc thư mục thống nhất cho file Reaper, AE, âm thanh và bản xuất.", "detail": "Mục mẫu của team. Gắn link file zip chứa thư mục mẫu khi có.", "guide": ["01_AE: file .aep", "02_Reaper: file .rpp", "03_Audio: file nguồn và WAV đã render", "04_Export: bản gửi đi"]}, "en": {"name": "Project folder template", "desc": "One folder structure for Reaper, AE, audio and exports.", "detail": "Sample team entry. Add a link to a zip of the template folders when you have it.", "guide": ["01_AE: .aep files", "02_Reaper: .rpp files", "03_Audio: source files and rendered WAVs", "04_Export: delivery files"]}}
+];
+/*DATA-END*/
+
+/* ================= GIAO DIỆN: thường không cần sửa ================= */
+// Chụp lại mã trang trước khi vẽ giao diện, dùng cho nút "Tải index.html mới"
+const PAGE_SOURCE = (() => {
+  const doc = document.documentElement.cloneNode(true);
+  doc.querySelectorAll("style:not([data-own])").forEach(e => e.remove());
+  return "<!DOCTYPE html>\n" + doc.outerHTML + "\n</body></html>";
+})().replace(/(<\/body><\/html>)\s*<\/body><\/html>\s*$/, "$1");
+
+// Chữ trên giao diện. Sửa ở đây nếu muốn đổi cách dịch.
+const I18N = {
+ "vi": {
+  "overview": "Tổng quan",
+  "all": "Tất cả",
+  "util": "Hỗ trợ chung",
+  "saved": "Đã lưu",
+  "d_reaper": "Script, plugin và preset cho âm thanh.",
+  "d_ae": "Công cụ cho motion và dựng hiệu ứng.",
+  "d_common": "Quy chuẩn và mẫu dùng cho cả hai.",
+  "d_all": "Toàn bộ danh sách của team.",
+  "search": "Tìm theo tên, mô tả, tags…",
+  "results": "Kết quả tìm kiếm",
+  "featured": "Hay dùng",
+  "none": "Không tìm thấy tool nào.",
+  "noSaved": "Chưa lưu tool nào. Bấm ☆ Lưu trên thẻ tool.",
+  "save": "Lưu",
+  "isSaved": "Đã lưu",
+  "unsave": "Bỏ lưu",
+  "copyLink": "Copy link",
+  "edit": "Sửa",
+  "close": "Đóng",
+  "guide": "Cài đặt và lưu ý cho team",
+  "open": "Tải về / Mở link",
+  "noLink": "Chưa có link tải.",
+  "copied": "Đã sao chép link",
+  "noUrl": "Tool này chưa có link.",
+  "copyFail": "Không sao chép tự động được:",
+  "menu": "Mở menu",
+  "cats": "Danh mục",
+  "manage": "⚙ Quản lý",
+  "exit": "Thoát chế độ quản lý",
+  "mode": "Chế độ quản lý",
+  "dirty": "có thay đổi chưa đăng cho team",
+  "clean": "chưa có thay đổi",
+  "add": "+ Thêm tool",
+  "publishBtn": "Đăng cho team…",
+  "discard": "Huỷ thay đổi",
+  "addTitle": "Thêm tool",
+  "editTitle": "Sửa tool",
+  "fName": "Tên tool",
+  "fNameEn": "Tên tiếng Anh (tuỳ chọn)",
+  "fSoft": "Phần mềm",
+  "fType": "Loại",
+  "fDesc": "Mô tả ngắn",
+  "fDetail": "Mô tả chi tiết",
+  "fGuide": "Hướng dẫn (mỗi dòng một bước)",
+  "fTags": "Tags (cách nhau bằng dấu phẩy)",
+  "fUrl": "Link tải / trang chủ",
+  "fFeat": "Hiện ở mục \"Hay dùng\"",
+  "apply": "Lưu thay đổi",
+  "del": "Xoá tool",
+  "delAgain": "Bấm lần nữa để xoá",
+  "discardAgain": "Bấm lần nữa để huỷ",
+  "badUrl": "Link phải bắt đầu bằng http(s):// hoặc là đường dẫn file trong repo.",
+  "need": "Cần nhập tên và mô tả ngắn (ít nhất một ngôn ngữ).",
+  "drafted": "Đã lưu bản nháp. Bấm \"Đăng cho team\" để mọi người thấy.",
+  "storeFail": "Trình duyệt không lưu được bản nháp. Hãy đăng trước khi đóng trang.",
+  "nothing": "Chưa có thay đổi nào để đăng.",
+  "dataCopied": "Đã copy. Dán đè lên khối DATA-START … DATA-END trong index.html.",
+  "noDl": "Bản xem thử không tải file được. Hãy mở file index.html trên máy.",
+  "noGh": "Bản xem thử không kết nối GitHub được.",
+  "preview": "Bản xem thử này không tải file hay kết nối GitHub được. Hai cách dưới đây chạy khi bạn mở file index.html hoặc trang GitHub Pages.",
+  "pubTitle": "Đăng cho team",
+  "way1": "Cách 1: đăng thẳng lên GitHub",
+  "way2": "Cách 2: tự tải lên",
+  "repo": "Repo (tên-tài-khoản/tên-repo)",
+  "branch": "Nhánh",
+  "file": "File",
+  "token": "Fine-grained token (quyền Contents: Read and write, chỉ repo này)",
+  "tokenNote": "Token không được lưu lại và không ghi vào file. Ai không có token thì không đổi được trang của team.",
+  "pubNow": "Đăng ngay",
+  "publishing": "Đang đăng…",
+  "dl": "Tải index.html mới",
+  "copyData": "Copy khối dữ liệu",
+  "badRepo": "Repo cần đúng dạng tên-tài-khoản/tên-repo.",
+  "readFail": "Không đọc được file trên GitHub. Kiểm tra repo, nhánh và token. Mã:",
+  "noBlock": "File trên GitHub không có khối DATA-START / DATA-END.",
+  "conflict": "Dữ liệu trên GitHub khác với bản bạn đang sửa (có thể Pages chưa cập nhật). Hãy tải lại trang rồi thử lại.",
+  "writeFail": "GitHub từ chối ghi. Token cần quyền Contents: Read and write. Mã:",
+  "netFail": "Không kết nối được GitHub.",
+  "done": "Đã đăng. GitHub Pages thường cần một lúc để cập nhật."
+ },
+ "en": {
+  "overview": "Overview",
+  "all": "All Tools",
+  "util": "Utilities",
+  "saved": "Saved",
+  "d_reaper": "Audio scripts, plugins and presets.",
+  "d_ae": "Motion and effects tools.",
+  "d_common": "Standards and templates for both.",
+  "d_all": "The team's full list.",
+  "search": "Search name, description, tags…",
+  "results": "Search results",
+  "featured": "Featured",
+  "none": "No tools found.",
+  "noSaved": "Nothing saved yet. Press ☆ Save on a tool card.",
+  "save": "Save",
+  "isSaved": "Saved",
+  "unsave": "Unsave",
+  "copyLink": "Copy link",
+  "edit": "Edit",
+  "close": "Close",
+  "guide": "Setup and team notes",
+  "open": "Download / Open link",
+  "noLink": "No download link yet.",
+  "copied": "Link copied",
+  "noUrl": "This tool has no link yet.",
+  "copyFail": "Couldn't copy automatically:",
+  "menu": "Open menu",
+  "cats": "Categories",
+  "manage": "⚙ Manage",
+  "exit": "Exit manage mode",
+  "mode": "Manage mode",
+  "dirty": "unpublished changes",
+  "clean": "no changes",
+  "add": "+ Add tool",
+  "publishBtn": "Publish to team…",
+  "discard": "Discard changes",
+  "addTitle": "Add tool",
+  "editTitle": "Edit tool",
+  "fName": "Tool name",
+  "fNameEn": "English name (optional)",
+  "fSoft": "Software",
+  "fType": "Type",
+  "fDesc": "Short description",
+  "fDetail": "Full description",
+  "fGuide": "Setup steps (one per line)",
+  "fTags": "Tags (comma separated)",
+  "fUrl": "Download / home link",
+  "fFeat": "Show under \"Featured\"",
+  "apply": "Save changes",
+  "del": "Delete tool",
+  "delAgain": "Press again to delete",
+  "discardAgain": "Press again to discard",
+  "badUrl": "Links must start with http(s):// or be a file path in the repo.",
+  "need": "Enter a name and a short description (at least one language).",
+  "drafted": "Draft saved. Press \"Publish to team\" so everyone sees it.",
+  "storeFail": "The browser can't keep the draft. Publish before closing the page.",
+  "nothing": "There are no changes to publish.",
+  "dataCopied": "Copied. Paste over the DATA-START … DATA-END block in index.html.",
+  "noDl": "The preview can't download files. Open index.html on your computer.",
+  "noGh": "The preview can't connect to GitHub.",
+  "preview": "This preview can't download files or reach GitHub. Both options work from index.html or your GitHub Pages site.",
+  "pubTitle": "Publish to team",
+  "way1": "Option 1: publish to GitHub",
+  "way2": "Option 2: upload it yourself",
+  "repo": "Repo (owner/name)",
+  "branch": "Branch",
+  "file": "File",
+  "token": "Fine-grained token (Contents: Read and write, this repo only)",
+  "tokenNote": "The token is never stored or written to the file. Without it, nobody can change the team page.",
+  "pubNow": "Publish now",
+  "publishing": "Publishing…",
+  "dl": "Download new index.html",
+  "copyData": "Copy data block",
+  "badRepo": "Repo must look like owner/name.",
+  "readFail": "Couldn't read the file on GitHub. Check repo, branch and token. Code:",
+  "noBlock": "The GitHub file has no DATA-START / DATA-END block.",
+  "conflict": "The data on GitHub differs from what you were editing (Pages may be behind). Reload and try again.",
+  "writeFail": "GitHub refused the write. The token needs Contents: Read and write. Code:",
+  "netFail": "Couldn't connect to GitHub.",
+  "done": "Published. GitHub Pages usually takes a moment to update."
+ }
+};
+let lang = "vi";
+try { if (localStorage.getItem("srst.lang")==="en") lang = "en"; } catch {}
+const tr = k => I18N[lang][k];
+const nTools = () => lang==="en" ? "tools" : "tool";
+const loc = t => {                       // nội dung tool theo ngôn ngữ đang chọn
+  const a = t[lang] || {}, b = t[lang==="vi"?"en":"vi"] || {};
+  return { name: a.name || t.name, desc: a.desc || b.desc || "", detail: a.detail || b.detail || "", guide: a.guide?.length ? a.guide : (b.guide || []) };
+};
+
+const SOFT = {
+  reaper:{ label:()=>"Reaper", badge:()=>"Reaper", color:"#35C9A8", desc:"d_reaper", mark:"Rp" },
+  ae:    { label:()=>"After Effects", badge:()=>"After Effects", color:"#A99BFF", desc:"d_ae", mark:"Ae" },
+  common:{ label:()=>tr("util"), badge:()=>tr("util"), color:"#F2B707", desc:"d_common", mark:"+" },
+};
+const TYPES = ["Script","Plugin","Preset"];
+const VIEWS = { "tong-quan":()=>tr("overview"), "tat-ca":()=>tr("all"), reaper:()=>"Reaper", "after-effects":()=>"After Effects", "ho-tro-chung":()=>tr("util"), "da-luu":()=>tr("saved") };
+const VIEW_SOFT = { reaper:"reaper", "after-effects":"ae", "ho-tro-chung":"common" };
+const PREVIEW = !!window.claude;   // đang xem thử trong Claude: không tải file / gọi GitHub được
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {
+  get(k,d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+  del(k){ try { localStorage.removeItem(k); } catch {} },
+};
+const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d");
+const safeUrl = u => { u = String(u||"").trim(); return /^https?:\/\//i.test(u) || (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) ? u : ""; };
+const softOf = t => SOFT[t.software] || SOFT.common;
+
+const PUBLISHED = JSON.stringify(TOOLS_DATA);
+let draft = store.get("srst.draft", null);          // { base, tools }
+let admin = false, query = "", view = "tong-quan", lastFocus = null;
+let saved = new Set(store.get("ttc.saved", []));
+const tools = () => admin && draft ? draft.tools : TOOLS_DATA;
+
+/* ---------- Vẽ giao diện ---------- */
+const counts = v => {
+  const list = tools();
+  if (v==="tat-ca") return list.length;
+  if (v==="da-luu") return list.filter(t=>saved.has(t.id)).length;
+  if (VIEW_SOFT[v]) return list.filter(t=>t.software===VIEW_SOFT[v]).length;
+  return "";
+};
+const markBtn = (act,t,label,text,on) => `<button data-act="${act}" data-id="${esc(t.id)}" aria-label="${esc(label)}" ${on!==undefined?`aria-pressed="${on}"`:""} class="btn relative z-10 !px-2 !py-1 !text-xs">${text}</button>`;
+
+function card(t){
+  const c = loc(t), s = softOf(t), on = saved.has(t.id);
+  return `<article class="relative flex flex-col rounded-lg border border-line bg-panel p-4 hover:border-muted" style="border-top:4px solid ${s.color}">
+    <div class="flex flex-wrap gap-1.5 text-xs font-semibold"><span class="rounded px-2 py-0.5" style="background:#2B2D30;color:${s.color}">${s.badge()}</span><span class="rounded bg-well px-2 py-0.5">${esc(t.type)}</span></div>
+    <h3 class="mt-3 font-bold"><button data-act="open" data-id="${esc(t.id)}" class="text-left after:absolute after:inset-0">${esc(c.name)}</button></h3>
+    <p class="mt-1 line-clamp-2 text-sm text-muted">${esc(c.desc)}</p>
+    <div class="mt-auto flex flex-wrap justify-end gap-1.5 pt-4">
+      ${admin ? markBtn("edit",t,tr("edit")+" "+c.name,"✎ "+tr("edit")) : ""}
+      ${markBtn("copy",t,tr("copyLink")+" "+c.name,tr("copyLink"))}
+      ${markBtn("save",t,tr(on?"unsave":"save")+" "+c.name, on?"★ "+tr("isSaved"):"☆ "+tr("save"), on)}
+    </div></article>`;
+}
+const grid = list => list.length
+  ? `<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">${list.map(card).join("")}</div>`
+  : `<p class="rounded-lg border border-dashed border-line p-10 text-center text-muted">${tr(view==="da-luu"&&!query ? "noSaved" : "none")}</p>`;
+
+const catCard = (v,label,desc,color,mark) => `<a href="#${v}" class="cat flex min-h-[9.5rem] flex-col rounded-lg p-4 text-white" style="--c:${color}">
+  <div class="flex items-start justify-between"><span class="font-mono text-lg font-bold text-white/80">${mark}</span><span class="text-4xl font-bold tabular-nums" style="color:${color}">${counts(v)}</span></div>
+  <h3 class="mt-auto pt-3 text-lg font-bold">${label}</h3><p class="mt-1 text-xs text-white/70">${desc}</p></a>`;
+
+function render(){
+  const list = tools();
+  $("nav").innerHTML = Object.entries(VIEWS).map(([v,label]) => {
+    const cur = !query && view===v;
+    return `<a href="#${v}" ${cur?'aria-current="page"':""} class="flex items-center justify-between rounded-md border-l-4 px-2.5 py-2 ${cur?"font-semibold bg-panel":"hover:bg-panel"}" style="border-color:${cur?"var(--accent)":"transparent"}"><span>${label()}</span><span class="text-xs tabular-nums text-muted">${counts(v)}</span></a>`;
+  }).join("");
+  $("adminBtn").textContent = tr(admin?"exit":"manage");
+  $("adminBar").innerHTML = !admin ? "" : `<div class="flex flex-wrap items-center gap-2 border-b border-line bg-well px-4 py-2.5 text-sm sm:px-6">
+    <strong class="mr-auto">${tr("mode")} · ${tr(draft?"dirty":"clean")}</strong>
+    <button class="btn btn-main" data-act="new">${tr("add")}</button>
+    <button class="btn" data-act="publish">${tr("publishBtn")}</button>
+    ${draft ? '<button class="btn" data-act="discard">${tr("discard")}</button>' : ""}</div>`;
+
+  let html;
+  const title = (t,n) => `<h2 class="mb-3 text-xl font-bold">${t} <span class="text-sm font-normal text-muted">${n}</span></h2>`;
+  if (query){
+    const found = list.filter(t => norm([t.name,t.vi?.name,t.en?.name,t.vi?.desc,t.en?.desc,...(t.tags||[])].filter(Boolean).join(" ")).includes(norm(query)));
+    html = title(tr("results"), found.length+" "+nTools()) + grid(found);
+  } else if (view==="tong-quan"){
+    const hot = list.filter(t=>t.featured);
+    html = `<div class="grid grid-cols-2 gap-3 rounded-xl border border-line bg-well p-3 lg:grid-cols-4">
+      ${catCard("tat-ca",tr("all"),tr("d_all"),"#FF6B5E","≡")}
+      ${["reaper","after-effects","ho-tro-chung"].map(v=>{const s=SOFT[VIEW_SOFT[v]];return catCard(v,s.label(),tr(s.desc),s.color,s.mark)}).join("")}
+    </div><section class="mt-8">${title(tr("featured"), hot.length+" "+nTools())}${grid(hot)}</section>`;
+  } else {
+    const found = view==="tat-ca" ? list : view==="da-luu" ? list.filter(t=>saved.has(t.id)) : list.filter(t=>t.software===VIEW_SOFT[view]);
+    html = title(VIEWS[view](), found.length+" "+nTools()) + grid(found);
+  }
+  $("main").innerHTML = html;
+  document.documentElement.lang = lang;
+  $("q").placeholder = tr("search"); $("q").setAttribute("aria-label", tr("search"));
+  $("menuBtn").setAttribute("aria-label", tr("menu")); $("nav").setAttribute("aria-label", tr("cats"));
+  document.querySelectorAll("#langBox button").forEach(b => {
+    const on = b.dataset.id===lang; b.setAttribute("aria-pressed", on);
+    b.style.background = on ? "var(--ink)" : "var(--panel)"; b.style.color = on ? "var(--bg)" : "var(--ink)";
+  });
+}
+function route(){ const h = location.hash.slice(1); view = VIEWS[h] ? h : "tong-quan"; }
+
+/* ---------- Popup ---------- */
+function showModal(html){
+  if ($("modal").classList.contains("hidden")) lastFocus = document.activeElement;
+  $("dialog").innerHTML = html;
+  $("modal").classList.replace("hidden","flex");
+  $("dialog").querySelector("input,button")?.focus();
+}
+function closeModal(){
+  if ($("modal").classList.contains("hidden")) return;
+  $("modal").classList.replace("flex","hidden"); $("dialog").innerHTML = "";
+  if (lastFocus?.isConnected) lastFocus.focus();
+}
+const modalHead = t => `<div class="flex items-start justify-between gap-3"><h2 class="text-xl font-bold">${t}</h2><button type="button" class="btn" data-act="close">${tr("close")}</button></div>`;
+
+function openTool(id){
+  const t = tools().find(x=>x.id===id); if (!t) return;
+  const c = loc(t), s = softOf(t), url = safeUrl(t.url);
+  showModal(`${modalHead(esc(c.name))}
+    <p class="mt-1 text-sm text-muted">${s.label()} · ${esc(t.type)}</p>
+    <p class="mt-4">${esc(c.detail || c.desc)}</p>
+    <h3 class="mt-5 font-bold">${tr("guide")}</h3>
+    <ol class="mt-2 list-decimal space-y-1.5 pl-5 text-sm">${c.guide.map(g=>`<li>${esc(g)}</li>`).join("")}</ol>
+    <p class="mt-4 text-xs text-muted">${(t.tags||[]).map(g=>"#"+esc(g)).join("  ")}</p>
+    <div class="mt-5 flex flex-wrap gap-2">
+      ${url ? `<a class="btn btn-main" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${tr("open")} ↗</a><button class="btn" data-act="copy" data-id="${esc(t.id)}">${tr("copyLink")}</button>` : `<span class="text-sm text-muted">${tr("noLink")}</span>`}
+    </div>
+    ${url ? `<p class="mt-2 break-all text-xs text-muted">${esc(url)}</p>` : ""}`);
+}
+
+/* ---------- Quản lý: thêm / sửa / xoá ---------- */
+function commit(next){
+  if (JSON.stringify(next) === PUBLISHED){ draft = null; store.del("srst.draft"); }
+  else {
+    draft = { base: draft?.base ?? PUBLISHED, tools: next };
+    if (!store.set("srst.draft", draft)) toast(tr("storeFail"));
+  }
+  render();
+}
+function editForm(id){
+  const t = tools().find(x=>x.id===id) || { software:"reaper", type:"Script", tags:[] };
+  const inp = (k,label,v,req) => `<label class="block text-sm font-semibold">${label}<input class="field mt-1 font-normal" name="${k}" value="${esc(v)}" ${req?"required":""}></label>`;
+  const area = (k,label,v) => `<label class="block text-sm font-semibold">${label}<textarea class="field mt-1 font-normal" name="${k}" rows="3">${esc(v)}</textarea></label>`;
+  const sel = (k,label,opts,v) => `<label class="block text-sm font-semibold">${label}<select class="field mt-1 font-normal" name="${k}">${opts.map(([o,l])=>`<option value="${o}" ${o===v?"selected":""}>${l}</option>`).join("")}</select></label>`;
+  const block = (l,title) => `<fieldset class="space-y-3 rounded-md border border-line p-3"><legend class="px-1 text-sm font-bold">${title}</legend>
+    ${inp(l+"_desc",tr("fDesc"),t[l]?.desc)}${area(l+"_detail",tr("fDetail"),t[l]?.detail)}${area(l+"_guide",tr("fGuide"),(t[l]?.guide||[]).join("\n"))}</fieldset>`;
+  showModal(`${modalHead(tr(id?"editTitle":"addTitle"))}
+    <form id="toolForm" data-id="${esc(id||"")}" class="mt-4 space-y-3">
+      ${inp("name",tr("fName"),t.name,true)}
+      ${inp("name_en",tr("fNameEn"),t.en?.name)}
+      <div class="grid grid-cols-2 gap-3">${sel("software",tr("fSoft"),Object.entries(SOFT).map(([k,s])=>[k,s.label()]),t.software)}${sel("type",tr("fType"),TYPES.map(x=>[x,x]),t.type)}</div>
+      ${block("vi","Tiếng Việt")}
+      ${block("en","English")}
+      ${inp("tags",tr("fTags"),(t.tags||[]).join(", "))}
+      ${inp("url",tr("fUrl"),t.url)}
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="featured" ${t.featured?"checked":""}> ${tr("fFeat")}</label>
+      <div class="flex justify-between gap-2 pt-2"><button class="btn btn-main">${tr("apply")}</button>${id?`<button type="button" class="btn" style="color:var(--accent)" data-act="delete" data-id="${esc(id)}">${tr("del")}</button>`:""}</div>
+    </form>`);
+}
+function saveForm(form){
+  const f = new FormData(form), val = k => String(f.get(k)||"").trim(), url = val("url");
+  if (url && !safeUrl(url)) return toast(tr("badUrl"));
+  if (!val("name") || !(val("vi_desc") || val("en_desc"))) return toast(tr("need"));
+  const old = form.dataset.id;
+  let id = old || norm(val("name")).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "tool";
+  if (!old) while (tools().some(t=>t.id===id)) id += "-2";
+  const block = l => ({ desc:val(l+"_desc"), detail:val(l+"_detail"), guide:val(l+"_guide").split("\n").map(s=>s.trim()).filter(Boolean) });
+  const item = { id, name:val("name"), software:val("software"), type:val("type"),
+    tags:val("tags").split(",").map(s=>s.trim()).filter(Boolean), url, featured:f.has("featured"), vi:block("vi"), en:block("en") };
+  if (val("name_en")) item.en.name = val("name_en");
+  const prevVi = tools().find(t=>t.id===old)?.vi?.name; if (prevVi) item.vi.name = prevVi;
+  commit(old ? tools().map(t=>t.id===old?item:t) : [...tools(), item]);
+  closeModal(); toast(tr("drafted"));
+}
+
+/* ---------- Đăng cho team ---------- */
+const dataBlock = list => "/*DATA-" + "START*/\nconst TOOLS_DATA = [\n" + list.map(t=>"  "+JSON.stringify(t).replace(/</g,"\\u003c")).join(",\n") + "\n];\n/*DATA-" + "END*/";
+const BLOCK_RE = new RegExp("/\\*DATA-" + "START\\*/[\\s\\S]*?/\\*DATA-" + "END\\*/");
+const withData = src => src.replace(BLOCK_RE, () => dataBlock(tools()));
+
+function publishForm(){
+  const cfg = store.get("ttc.repo", null) || { repo: location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0]+"/"+(location.pathname.split("/")[1]||location.hostname) : "", branch:"main", path:"index.html" };
+  const inp = (k,label,type="text") => `<label class="block text-sm font-semibold">${label}<input class="field mt-1 font-normal" type="${type}" name="${k}" value="${esc(cfg[k]||"")}" autocomplete="off" required></label>`;
+  showModal(`${modalHead(tr("pubTitle"))}
+    ${PREVIEW ? '<p class="mt-3 rounded-md bg-well p-3 text-sm">'+tr("preview")+'</p>' : ""}
+    <h3 class="mt-4 font-bold">${tr("way1")}</h3>
+    <form id="ghForm" class="mt-2 space-y-3">
+      ${inp("repo",tr("repo"))}
+      <div class="grid grid-cols-2 gap-3">${inp("branch",tr("branch"))}${inp("path",tr("file"))}</div>
+      ${inp("token",tr("token"),"password")}
+      <p class="text-xs text-muted">${tr("tokenNote")}</p>
+      <button class="btn btn-main">${tr("pubNow")}</button>
+    </form>
+    <h3 class="mt-6 font-bold">${tr("way2")}</h3>
+    <div class="mt-2 flex flex-wrap gap-2"><button class="btn" data-act="download">${tr("dl")}</button><button class="btn" data-act="copydata">${tr("copyData")}</button></div>`);
+}
+const b64 = s => { const b = new TextEncoder().encode(s); let x=""; for (let i=0;i<b.length;i+=8192) x += String.fromCharCode(...b.subarray(i,i+8192)); return btoa(x); };
+const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")), c=>c.charCodeAt(0)));
+
+async function publishGitHub(form){
+  const f = Object.fromEntries(new FormData(form));
+  const cfg = { repo:f.repo.trim(), branch:f.branch.trim(), path:f.path.trim() };
+  if (!/^[\w.-]+\/[\w.-]+$/.test(cfg.repo)) return toast(tr("badRepo"));
+  store.set("ttc.repo", cfg);
+  const api = `https://api.github.com/repos/${cfg.repo}/contents/${cfg.path.split("/").map(encodeURIComponent).join("/")}`;
+  const headers = { Authorization:"Bearer "+f.token.trim(), Accept:"application/vnd.github+json" };
+  const btn = form.querySelector("button"); btn.disabled = true; btn.textContent = tr("publishing");
+  try {
+    const got = await fetch(api+"?ref="+encodeURIComponent(cfg.branch), { headers, cache:"no-store" });
+    if (!got.ok) throw new Error(tr("readFail")+" "+got.status);
+    const file = await got.json(), src = unb64(file.content), block = src.match(BLOCK_RE);
+    if (!block) throw new Error(tr("noBlock"));
+    // Chặn việc ghi đè nếu dữ liệu trên GitHub đã đổi so với lúc bắt đầu sửa
+    const remote = Function(block[0] + "; return TOOLS_DATA;")();
+    if (JSON.stringify(remote) !== draft?.base) throw new Error(tr("conflict"));
+    const put = await fetch(api, { method:"PUT", headers, body: JSON.stringify({ message:"Cập nhật danh sách tool", content:b64(withData(src)), sha:file.sha, branch:cfg.branch }) });
+    if (!put.ok) throw new Error(tr("writeFail")+" "+put.status);
+    draft.base = JSON.stringify(draft.tools); store.set("srst.draft", draft);
+    closeModal(); toast(tr("done"));
+  } catch (err) {
+    toast(err instanceof TypeError ? tr("netFail") : err.message); btn.disabled = false; btn.textContent = tr("pubNow");
+  }
+}
+
+/* ---------- Tiện ích và sự kiện ---------- */
+let timer;
+function toast(m){ $("toast").textContent = m; $("toast").classList.remove("hidden"); clearTimeout(timer); timer = setTimeout(()=>$("toast").classList.add("hidden"), 4500); }
+async function copy(text, ok){ try { await navigator.clipboard.writeText(text); toast(ok); } catch { toast(tr("copyFail")+" "+text.slice(0,200)); } }
+function setMenu(open){ $("sidebar").classList.toggle("hidden", !open); $("sidebar").classList.toggle("flex", open); $("scrim").classList.toggle("hidden", !open); }
+function setTheme(dark){ document.documentElement.classList.toggle("dark", dark); $("themeBtn").innerHTML = dark ? '☀<span class="hidden sm:inline"> Light mode</span>' : '☾<span class="hidden sm:inline"> Night mode</span>'; $("themeBtn").setAttribute("aria-label", dark ? "Light mode" : "Night mode"); }
+const armed = (el, text) => { if (el.dataset.armed) return true; el.dataset.armed = 1; el.textContent = text; return false; };
+
+document.addEventListener("click", e => {
+  if (e.target === $("modal") && !$("dialog").querySelector("form")) return closeModal();
+  if (e.target.closest("#nav a")){ query=""; $("q").value=""; setMenu(false); render(); }
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  const { act, id } = el.dataset;
+  if (act==="lang"){ lang = id; try { localStorage.setItem("srst.lang", id); } catch {} render(); }
+  if (act==="open") openTool(id);
+  if (act==="close") closeModal();
+  if (act==="copy"){
+    const u = safeUrl(tools().find(t=>t.id===id)?.url);
+    u ? copy(new URL(u, location.href).href, tr("copied")) : toast(tr("noUrl"));
+  }
+  if (act==="save"){
+    saved.has(id) ? saved.delete(id) : saved.add(id);
+    store.set("ttc.saved",[...saved]); render();
+    document.querySelector(`[data-act="save"][data-id="${CSS.escape(id)}"]`)?.focus();
+  }
+  if (act==="new") editForm();
+  if (act==="edit") editForm(id);
+  if (act==="delete" && armed(el,tr("delAgain"))){ commit(tools().filter(t=>t.id!==id)); closeModal(); }
+  if (act==="discard" && armed(el,tr("discardAgain"))){ draft=null; store.del("srst.draft"); render(); }
+  if (act==="publish") draft ? publishForm() : toast(tr("nothing"));
+  if (act==="copydata") copy(dataBlock(tools()), tr("dataCopied"));
+  if (act==="download"){
+    if (PREVIEW) return toast(tr("noDl"));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([withData(PAGE_SOURCE)], {type:"text/html"})); a.download = "index.html"; a.click();
+  }
+});
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  if (e.target.id==="toolForm") saveForm(e.target);
+  if (e.target.id==="ghForm") PREVIEW ? toast(tr("noGh")) : publishGitHub(e.target);
+});
+document.addEventListener("keydown", e => { if (e.key==="Escape"){ closeModal(); setMenu(false); } });
+$("q").addEventListener("input", e => { query = e.target.value.trim(); render(); });
+$("menuBtn").onclick = () => setMenu(true);
+$("scrim").onclick = () => setMenu(false);
+$("adminBtn").onclick = () => { admin = !admin; setMenu(false); render(); };
+$("themeBtn").onclick = () => { const d = !document.documentElement.classList.contains("dark"); setTheme(d); store.set("ttc.theme", d); };
+addEventListener("hashchange", () => { route(); closeModal(); render(); scrollTo(0,0); });
+
+// Bản nháp đã trùng với dữ liệu đang đăng thì bỏ đi
+if (draft && JSON.stringify(draft.tools) === PUBLISHED){ draft = null; store.del("srst.draft"); }
+setTheme(store.get("ttc.theme", matchMedia("(prefers-color-scheme: dark)").matches));
+route(); render();
+</script>
+</body>
+</html>
